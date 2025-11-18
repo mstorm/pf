@@ -161,3 +161,39 @@ func TestNoArguments(t *testing.T) {
 		})
 	}
 }
+
+// TestDuplicateWarnings tests that duplicate line numbers produce only one warning
+func TestDuplicateWarnings(t *testing.T) {
+	testFile := "/tmp/test_pf_warnings.txt"
+	content := "line1\nline2\nline3\n"
+	if err := os.WriteFile(testFile, []byte(content), 0644); err != nil {
+		t.Fatalf("failed to create test file: %v", err)
+	}
+	defer os.Remove(testFile)
+
+	// Request line 100 three times (it doesn't exist in the file)
+	cmd := exec.Command("go", "run", "pf.go", testFile, "100", "100", "100")
+	output, _ := cmd.CombinedOutput()
+
+	outputStr := string(output)
+	warningCount := strings.Count(outputStr, "warning: line 100 not found")
+
+	if warningCount != 1 {
+		t.Errorf("expected 1 warning for duplicate line number, got %d\nOutput: %s", warningCount, outputStr)
+	}
+
+	// Test with multiple duplicate missing lines
+	cmd = exec.Command("go", "run", "pf.go", testFile, "50", "50", "100", "100", "100")
+	output, _ = cmd.CombinedOutput()
+	outputStr = string(output)
+
+	warning50Count := strings.Count(outputStr, "warning: line 50 not found")
+	warning100Count := strings.Count(outputStr, "warning: line 100 not found")
+
+	if warning50Count != 1 {
+		t.Errorf("expected 1 warning for line 50, got %d", warning50Count)
+	}
+	if warning100Count != 1 {
+		t.Errorf("expected 1 warning for line 100, got %d", warning100Count)
+	}
+}

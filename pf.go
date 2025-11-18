@@ -49,6 +49,9 @@ func main() {
 	// Sort line numbers for efficient processing
 	sort.Ints(lines)
 
+	// Keep a copy of requested lines for warning messages
+	requestedLines := append([]int(nil), lines...)
+
 	// Track which lines we found
 	foundLines := make(map[int]bool)
 	currentLine := 0
@@ -75,9 +78,8 @@ func main() {
 	}
 
 	// Report any lines that were not found
-	for _, line := range os.Args[2:] {
-		lineNum, _ := strconv.Atoi(line)
-		if lineNum > 0 && !foundLines[lineNum] {
+	for _, lineNum := range requestedLines {
+		if !foundLines[lineNum] {
 			fmt.Fprintf(os.Stderr, "warning: line %d not found in file\n", lineNum)
 		}
 	}
